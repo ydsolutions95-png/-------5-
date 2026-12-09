@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>وكالة أمانات المزارعين — النظام المحاسبي</title>
+    <meta name="description" content="نظام محاسبي متكامل لإدارة وكالات بيع وتسويق أمانات المزارعين وفواتير مبيعات الموردين وكشوفات الحساب والصندوق." />
+    <meta property="og:title" content="وكالة أمانات المزارعين — النظام المحاسبي" />
+    <meta property="og:description" content="نظام محاسبي متكامل لإدارة وكالات بيع وتسويق أمانات المزارعين وفواتير مبيعات الموردين." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#0F294A" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="FarmerTrust" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <script>
+      (function () {
+        try {
+          var raw = window.localStorage.getItem('farmer_trust_theme_prefs_v1');
+          var prefs = raw ? JSON.parse(raw) : {};
+          var allowedThemes = ['oceanic-trust', 'sage-harvest', 'warm-paper', 'nordic-slate', 'indigo-dusk'];
+          var themeId = allowedThemes.indexOf(prefs.themeId) !== -1 ? prefs.themeId : 'oceanic-trust';
+          var colorMode = prefs.colorMode === 'dark' || prefs.colorMode === 'light' || prefs.colorMode === 'system' ? prefs.colorMode : 'light';
+          var isDark = colorMode === 'dark' || (colorMode === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var root = document.documentElement;
+          root.setAttribute('data-theme', themeId);
+          root.setAttribute('data-color-mode', colorMode);
+          if (isDark) root.classList.add('dark');
+          else root.classList.remove('dark');
+          if (prefs.eyeComfortFilter) root.setAttribute('data-eye-comfort', 'on');
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-[var(--erp-bg)] text-[var(--erp-text)] antialiased selection:bg-[var(--erp-brand)] selection:text-[var(--erp-brand-fg)]">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

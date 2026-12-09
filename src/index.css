@@ -1,0 +1,451 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root,
+  :root[data-theme="oceanic-trust"] {
+    --font-sans: 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+    color-scheme: light;
+
+    --erp-bg: #F3F6FA;
+    --erp-surface: #FFFFFF;
+    --erp-surface-2: #F8FAFC;
+    --erp-surface-3: #EFF3F8;
+    --erp-input-bg: #FFFFFF;
+    --erp-border: #D9E2EC;
+    --erp-border-strong: #BCCCDC;
+    --erp-text: #0F172A;
+    --erp-text-muted: #475569;
+    --erp-text-soft: #64748B;
+    --erp-heading-text: #1E3A5F;
+    --erp-label-text: #334E68;
+    --erp-control-text: #0B4F6C;
+    --erp-brand: #0F294A;
+    --erp-brand-hover: #173A66;
+    --erp-brand-fg: #FFFFFF;
+    --erp-brand-text: #0F294A;
+    --erp-brand-soft: #E8EFF7;
+    --erp-brand-border: #1E3A5F;
+    --erp-header-bg: #FFFFFF;
+    --erp-header-border: #CBD5E1;
+    --erp-table-head: #F1F5F9;
+    --erp-table-head-text: #334155;
+    --erp-row-hover: #F8FAFC;
+    --erp-sheet-header: #DDE4EE;
+    --erp-accent: #059669;
+    --erp-tooltip-bg: #FFFFFF;
+    --erp-tooltip-border: #CBD5E1;
+  }
+
+  :root.dark,
+  :root.dark[data-theme="oceanic-trust"] {
+    color-scheme: dark;
+
+    --erp-bg: #0B1220;
+    --erp-surface: #131D31;
+    --erp-surface-2: #18253E;
+    --erp-surface-3: #1E2E4A;
+    --erp-input-bg: #0E1729;
+    --erp-border: #253552;
+    --erp-border-strong: #33496E;
+    --erp-text: #F1F5F9;
+    --erp-text-muted: #CBD5E1;
+    --erp-text-soft: #94A3B8;
+    --erp-heading-text: #E2E8F0;
+    --erp-label-text: #A5B4FC;
+    --erp-control-text: #7DD3FC;
+    --erp-brand: #2563EB;
+    --erp-brand-hover: #1D4ED8;
+    --erp-brand-fg: #FFFFFF;
+    --erp-brand-text: #7DD3FC;
+    --erp-brand-soft: #1B2C4B;
+    --erp-brand-border: #3B82F6;
+    --erp-header-bg: #10192B;
+    --erp-header-border: #253552;
+    --erp-table-head: #18253E;
+    --erp-table-head-text: #E2E8F0;
+    --erp-row-hover: #1A2742;
+    --erp-sheet-header: #1B2A46;
+    --erp-accent: #34D399;
+    --erp-tooltip-bg: #131D31;
+    --erp-tooltip-border: #33496E;
+  }
+
+  /* 2. Sage Harvest (Healthy Agricultural Green) */
+  :root[data-theme="sage-harvest"] {
+    color-scheme: light;
+
+    --erp-bg: #F2F6F3;
+    --erp-surface: #FCFDFC;
+    --erp-surface-2: #F4F8F5;
+    --erp-surface-3: #E8F0EA;
+    --erp-input-bg: #FFFFFF;
+    --erp-border: #D3E1D7;
+    --erp-border-strong: #B4CBB9;
+    --erp-text: #132219;
+    --erp-text-muted: #425B4B;
+    --erp-text-soft: #5D7767;
+    --erp-heading-text: #1B4332;
+    --erp-label-text: #3B5249;
+    --erp-control-text: #0F5132;
+    --erp-brand: #1B4332;
+    --erp-brand-hover: #245741;
+    --erp-brand-fg: #FFFFFF;
+    --erp-brand-text: #1B4332;
+    --erp-brand-soft: #E6F0EA;
+    --erp-brand-border: #2D6A4F;
+    --erp-header-bg: #FCFDFC;
+    --erp-header-border: #C9DACD;
+    --erp-table-head: #ECF3EE;
+    --erp-table-head-text: #223B2C;
+    --erp-row-hover: #F4F9F5;
+    --erp-sheet-header: #DCE8DF;
+    --erp-accent: #2D6A4F;
+    --erp-tooltip-bg: #FCFDFC;
+    --erp-tooltip-border: #C9DACD;
+  }
+
+  :root.dark[data-theme="sage-harvest"] {
+    color-scheme: dark;
+
+    --erp-bg: #0D1712;
+    --erp-surface: #15231C;
+    --erp-surface-2: #1B2D24;
+    --erp-surface-3: #22382D;
+    --erp-input-bg: #101C16;
+    --erp-border: #274033;
+    --erp-border-strong: #375948;
+    --erp-text: #ECFDF5;
+    --erp-text-muted: #C6DCD0;
+    --erp-text-soft: #8FB3A0;
+    --erp-heading-text: #D1FAE5;
+    --erp-label-text: #99F6E4;
+    --erp-control-text: #6EE7B7;
+    --erp-brand: #2D6A4F;
+    --erp-brand-hover: #378160;
+    --erp-brand-fg: #FFFFFF;
+    --erp-brand-text: #74C69D;
+    --erp-brand-soft: #1E352A;
+    --erp-brand-border: #52B788;
+    --erp-header-bg: #111D17;
+    --erp-header-border: #274033;
+    --erp-table-head: #1B2D24;
+    --erp-table-head-text: #D8EDE2;
+    --erp-row-hover: #1E3228;
+    --erp-sheet-header: #1D3127;
+    --erp-accent: #52B788;
+    --erp-tooltip-bg: #15231C;
+    --erp-tooltip-border: #375948;
+  }
+
+  /* 3. Warm Paper (Eye Protection / Low Blue Light) */
+  :root[data-theme="warm-paper"] {
+    color-scheme: light;
+
+    --erp-bg: #F6F1E7;
+    --erp-surface: #FCF9F2;
+    --erp-surface-2: #F4EFE4;
+    --erp-surface-3: #EAE2D3;
+    --erp-input-bg: #FFFDFA;
+    --erp-border: #DFD5C3;
+    --erp-border-strong: #C8BBA4;
+    --erp-text: #271E16;
+    --erp-text-muted: #5C4B3B;
+    --erp-text-soft: #7A6754;
+    --erp-heading-text: #4A2E16;
+    --erp-label-text: #6B4F35;
+    --erp-control-text: #1F4E5F;
+    --erp-brand: #5C3D24;
+    --erp-brand-hover: #704B2D;
+    --erp-brand-fg: #FFFFFF;
+    --erp-brand-text: #5C3D24;
+    --erp-brand-soft: #EFE6D8;
+    --erp-brand-border: #785233;
+    --erp-header-bg: #FCF9F2;
+    --erp-header-border: #DDD2BE;
+    --erp-table-head: #F1EADC;
+    --erp-table-head-text: #3B2D20;
+    --erp-row-hover: #F8F3E9;
+    --erp-sheet-header: #E6DDD0;
+    --erp-accent: #4D7C0F;
+    --erp-tooltip-bg: #FCF9F2;
+    --erp-tooltip-border: #C8BBA4;
+  }
+
+  :root.dark[data-theme="warm-paper"] {
+    color-scheme: dark;
+
+    --erp-bg: #171310;
+    --erp-surface: #221C17;
+    --erp-surface-2: #2B231D;
+    --erp-surface-3: #352B23;
+    --erp-input-bg: #1B1612;
+    --erp-border: #3B3027;
+    --erp-border-strong: #524236;
+    --erp-text: #F7EFE4;
+    --erp-text-muted: #D9CCBC;
+    --erp-text-soft: #AC9C8A;
+    --erp-heading-text: #F5DFC4;
+    --erp-label-text: #E5B278;
+    --erp-control-text: #93C5FD;
+    --erp-brand: #8A5B36;
+    --erp-brand-hover: #9E6940;
+    --erp-brand-fg: #FFFFFF;
+    --erp-brand-text: #E5B278;
+    --erp-brand-soft: #31261D;
+    --erp-brand-border: #C08552;
+    --erp-header-bg: #1C1713;
+    --erp-header-border: #3B3027;
+    --erp-table-head: #2B231D;
+    --erp-table-head-text: #EFE4D6;
+    --erp-row-hover: #2E261F;
+    --erp-sheet-header: #2E251E;
+    --erp-accent: #D99B4E;
+    --erp-tooltip-bg: #221C17;
+    --erp-tooltip-border: #524236;
+  }
+
+  /* 4. Nordic Slate (Cool Neutral Precision) */
+  :root[data-theme="nordic-slate"] {
+    color-scheme: light;
+
+    --erp-bg: #EFF3F6;
+    --erp-surface: #FAFBFD;
+    --erp-surface-2: #F1F5F8;
+    --erp-surface-3: #E4EBF1;
+    --erp-input-bg: #FFFFFF;
+    --erp-border: #D2DCE5;
+    --erp-border-strong: #B2C2D0;
+    --erp-text: #111B27;
+    --erp-text-muted: #425466;
+    --erp-text-soft: #607285;
+    --erp-heading-text: #1E3A5F;
+    --erp-label-text: #3B5168;
+    --erp-control-text: #0F766E;
+    --erp-brand: #1E3A5F;
+    --erp-brand-hover: #274A78;
+    --erp-brand-fg: #FFFFFF;
+    --erp-brand-text: #1E3A5F;
+    --erp-brand-soft: #E5ECF3;
+    --erp-brand-border: #2C5282;
+    --erp-header-bg: #FAFBFD;
+    --erp-header-border: #CBD6E0;
+    --erp-table-head: #E9EFF4;
+    --erp-table-head-text: #253647;
+    --erp-row-hover: #F2F6FA;
+    --erp-sheet-header: #DAE3EC;
+    --erp-accent: #0D9488;
+    --erp-tooltip-bg: #FAFBFD;
+    --erp-tooltip-border: #B2C2D0;
+  }
+
+  :root.dark[data-theme="nordic-slate"] {
+    color-scheme: dark;
+
+    --erp-bg: #10171F;
+    --erp-surface: #18222D;
+    --erp-surface-2: #1E2B38;
+    --erp-surface-3: #263646;
+    --erp-input-bg: #131B24;
+    --erp-border: #2B3B4D;
+    --erp-border-strong: #3C526A;
+    --erp-text: #EEF3F8;
+    --erp-text-muted: #C4D1DF;
+    --erp-text-soft: #8FA3B8;
+    --erp-heading-text: #E0F2FE;
+    --erp-label-text: #99F6E4;
+    --erp-control-text: #7DD3FC;
+    --erp-brand: #0F766E;
+    --erp-brand-hover: #115E59;
+    --erp-brand-fg: #FFFFFF;
+    --erp-brand-text: #5EEAD4;
+    --erp-brand-soft: #1A2F3A;
+    --erp-brand-border: #2DD4BF;
+    --erp-header-bg: #141D27;
+    --erp-header-border: #2B3B4D;
+    --erp-table-head: #1E2B38;
+    --erp-table-head-text: #DCE6F0;
+    --erp-row-hover: #21303F;
+    --erp-sheet-header: #1F2D3B;
+    --erp-accent: #2DD4BF;
+    --erp-tooltip-bg: #18222D;
+    --erp-tooltip-border: #3C526A;
+  }
+
+  /* 5. Indigo Dusk (Modern Executive) */
+  :root[data-theme="indigo-dusk"] {
+    color-scheme: light;
+
+    --erp-bg: #F3F4F9;
+    --erp-surface: #FFFFFF;
+    --erp-surface-2: #F7F8FC;
+    --erp-surface-3: #EBEEF7;
+    --erp-input-bg: #FFFFFF;
+    --erp-border: #D8DCF0;
+    --erp-border-strong: #BBC2E0;
+    --erp-text: #151833;
+    --erp-text-muted: #464B70;
+    --erp-text-soft: #666C91;
+    --erp-heading-text: #27296D;
+    --erp-label-text: #464B70;
+    --erp-control-text: #0F5E6E;
+    --erp-brand: #27296D;
+    --erp-brand-hover: #333688;
+    --erp-brand-fg: #FFFFFF;
+    --erp-brand-text: #27296D;
+    --erp-brand-soft: #EAECF8;
+    --erp-brand-border: #3F439E;
+    --erp-header-bg: #FFFFFF;
+    --erp-header-border: #D2D7EC;
+    --erp-table-head: #EEF0F8;
+    --erp-table-head-text: #262957;
+    --erp-row-hover: #F6F7FC;
+    --erp-sheet-header: #DFE2F2;
+    --erp-accent: #0D9488;
+    --erp-tooltip-bg: #FFFFFF;
+    --erp-tooltip-border: #BBC2E0;
+  }
+
+  :root.dark[data-theme="indigo-dusk"] {
+    color-scheme: dark;
+
+    --erp-bg: #0E101D;
+    --erp-surface: #16192C;
+    --erp-surface-2: #1D213A;
+    --erp-surface-3: #252A4A;
+    --erp-input-bg: #121424;
+    --erp-border: #2C3154;
+    --erp-border-strong: #3E4574;
+    --erp-text: #F0F2FC;
+    --erp-text-muted: #C7CBE6;
+    --erp-text-soft: #9299C0;
+    --erp-heading-text: #E0E7FF;
+    --erp-label-text: #A5B4FC;
+    --erp-control-text: #7DD3FC;
+    --erp-brand: #4338CA;
+    --erp-brand-hover: #4F46E5;
+    --erp-brand-fg: #FFFFFF;
+    --erp-brand-text: #A5B4FC;
+    --erp-brand-soft: #22264D;
+    --erp-brand-border: #818CF8;
+    --erp-header-bg: #121526;
+    --erp-header-border: #2C3154;
+    --erp-table-head: #1D213A;
+    --erp-table-head-text: #DDE1F7;
+    --erp-row-hover: #212644;
+    --erp-sheet-header: #202543;
+    --erp-accent: #38BDF8;
+    --erp-tooltip-bg: #16192C;
+    --erp-tooltip-border: #3E4574;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    direction: rtl;
+    background-color: var(--erp-bg);
+    color: var(--erp-text);
+  }
+
+  /* #26 Distinct typography colors: Headings & Form Labels vs Input/Select Control Values */
+  h1, h2, h3, h4 {
+    color: var(--erp-heading-text);
+  }
+
+  label {
+    color: var(--erp-label-text);
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]),
+  textarea,
+  select,
+  [data-erp-control="true"] {
+    color: var(--erp-control-text);
+  }
+}
+
+/* Eye-comfort optical blue-light reduction veil (never creates fixed containing block) */
+html[data-eye-comfort="on"]::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  background: rgba(255, 204, 128, 0.08);
+  mix-blend-mode: multiply;
+}
+
+html.dark[data-eye-comfort="on"]::after {
+  background: rgba(255, 183, 94, 0.06);
+  mix-blend-mode: screen;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body,
+  header,
+  .erp-theme-surface {
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-num {
+  font-family: var(--font-mono), var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+@page {
+  margin: 8mm;
+}
+
+@page invoice-portrait {
+  size: A4 portrait;
+  margin: 10mm;
+}
+
+@page report-landscape {
+  size: A4 landscape;
+  margin: 8mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    color-scheme: light !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  html[data-eye-comfort="on"]::after {
+    display: none !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+    width: 100% !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+  .print-portrait-page {
+    page: invoice-portrait;
+  }
+  .print-landscape-page {
+    page: report-landscape;
+  }
+  table {
+    page-break-inside: auto;
+  }
+  tr {
+    page-break-inside: avoid;
+    page-break-after: auto;
+  }
+  thead {
+    display: table-header-group;
+  }
+}

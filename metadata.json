@@ -1,0 +1,6 @@
+{
+  "name": "وكالة أمانات المزارعين المحاسبي",
+  "description": "نظام محاسبي متكامل لإدارة وكالات بيع وتسويق أمانات المزارعين وفواتير مبيعات الموردين وكشوفات الحساب والصندوق.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

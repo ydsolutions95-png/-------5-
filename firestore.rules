@@ -1,0 +1,513 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Pillar 4.1: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Core Hardened Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidShortStr(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    function isValidOptStr(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    // --- Entity Validation Helpers (Pillar 2: Validation Blueprints) ---
+    function isValidAdminUser(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'role', 'createdAt'])
+        && data.uid == userId
+        && isValidId(data.uid)
+        && isValidShortStr(data.email, 160)
+        && data.role in ['super_admin', 'admin']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidUserPublic(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'roleCode', 'isActive', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'code', 'roleCode', 'companyId', 'branchId', 'centerId', 'isActive', 'createdAt', 'updatedAt'])
+        && data.uid == userId
+        && isValidId(data.uid)
+        && isValidShortStr(data.displayName, 120)
+        && (!('code' in data) || isValidOptStr(data.code, 32))
+        && data.roleCode in ['super_admin', 'agency_manager', 'senior_accountant', 'cashier', 'sales_entry', 'auditor']
+        && (!('companyId' in data) || isValidId(data.companyId))
+        && (!('branchId' in data) || isValidId(data.branchId))
+        && (!('centerId' in data) || isValidId(data.centerId))
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivate(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'phone', 'lastLoginAt', 'createdAt', 'updatedAt'])
+        && data.uid == userId
+        && isValidId(data.uid)
+        && isValidShortStr(data.email, 160)
+        && (!('phone' in data) || isValidOptStr(data.phone, 32))
+        && (!('lastLoginAt' in data) || data.lastLoginAt is timestamp)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCompany(data, companyId) {
+      return data.keys().hasAll(['id', 'ownerId', 'code', 'name', 'baseCurrencyCode', 'isActive', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'code', 'name', 'baseCurrencyCode', 'operatingMode', 'isActive', 'createdAt', 'updatedAt'])
+        && data.id == companyId
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && isValidShortStr(data.code, 32)
+        && isValidShortStr(data.name, 160)
+        && isValidShortStr(data.baseCurrencyCode, 8)
+        && (!('operatingMode' in data) || data.operatingMode in ['consignment_only', 'hybrid_inventory'])
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidErpRecord(data, companyId, recordId, expectedEntity) {
+      return data.keys().hasAll(['id', 'ownerId', 'companyId', 'entityType', 'payload', 'isDeleted', 'version', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'companyId', 'entityType', 'status', 'payload', 'isDeleted', 'version', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.id == recordId
+        && data.companyId == companyId
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && isValidId(data.companyId)
+        && data.entityType == expectedEntity
+        && (!('status' in data) || isValidOptStr(data.status, 48))
+        && data.payload is map
+        && data.isDeleted is bool
+        && data.version is int
+        && data.version >= 1
+        && isValidId(data.createdBy)
+        && isValidId(data.updatedBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data, companyId, recordId) {
+      return data.keys().hasAll(['id', 'ownerId', 'companyId', 'actorUid', 'actorName', 'action', 'entityType', 'entityId', 'summary', 'createdAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'companyId', 'actorUid', 'actorName', 'action', 'entityType', 'entityId', 'summary', 'beforeJson', 'afterJson', 'createdAt'])
+        && data.id == recordId
+        && data.companyId == companyId
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && isValidId(data.companyId)
+        && data.actorUid == request.auth.uid
+        && isValidShortStr(data.actorName, 120)
+        && isValidShortStr(data.action, 64)
+        && isValidShortStr(data.entityType, 64)
+        && isValidId(data.entityId)
+        && isValidShortStr(data.summary, 500)
+        && (!('beforeJson' in data) || data.beforeJson is map)
+        && (!('afterJson' in data) || data.afterJson is map)
+        && data.createdAt is timestamp;
+    }
+
+    // --- Company Membership / Master Gate Helpers (Single-Doc Only, Never in allow list) ---
+    function isCompanyOwner(companyId) {
+      return exists(/databases/$(database)/documents/companies/$(companyId))
+        && get(/databases/$(database)/documents/companies/$(companyId)).data.ownerId == request.auth.uid;
+    }
+
+    function canReadCompanyDoc(companyId) {
+      return isAdmin() || isCompanyOwner(companyId) || (resource != null && existing().ownerId == request.auth.uid);
+    }
+
+    function canCreateCompanyRecord(companyId, recordId, expectedEntity) {
+      return isVerified()
+        && isValidId(companyId)
+        && isValidId(recordId)
+        && isValidErpRecord(incoming(), companyId, recordId, expectedEntity)
+        && incoming().createdBy == request.auth.uid
+        && incoming().updatedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (isAdmin() || (incoming().ownerId == request.auth.uid && isCompanyOwner(companyId)));
+    }
+
+    function canUpdateCompanyRecord(companyId, recordId, expectedEntity, lockTerminal) {
+      return isVerified()
+        && isValidId(companyId)
+        && isValidId(recordId)
+        && isValidErpRecord(incoming(), companyId, recordId, expectedEntity)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().companyId == existing().companyId
+        && incoming().entityType == existing().entityType
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().version >= existing().version
+        && (!lockTerminal || isAdmin() || (!('status' in existing()) || (existing().status != 'reversed' && existing().status != 'cancelled')))
+        && (
+          isAdmin()
+          || (
+            (existing().ownerId == request.auth.uid || isCompanyOwner(companyId))
+            && incoming().diff(existing()).affectedKeys().hasOnly(['payload', 'status', 'isDeleted', 'version', 'updatedBy', 'updatedAt'])
+          )
+        );
+    }
+
+    function canDeleteCompanyRecord(companyId, recordId) {
+      return isVerified()
+        && isValidId(companyId)
+        && isValidId(recordId)
+        && (isAdmin() || (existing().ownerId == request.auth.uid && isCompanyOwner(companyId)));
+    }
+
+    // --- Collection Rules ---
+
+    match /admins/{userId} {
+      allow get: if isVerified() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(userId)
+        && isValidAdminUser(incoming(), userId)
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(userId)
+        && isValidAdminUser(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'email']);
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    match /users/{userId} {
+      allow get: if isVerified() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isVerified() && resource.data.uid == request.auth.uid;
+      allow create: if isVerified() && isValidId(userId)
+        && isValidUserPublic(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (isOwner(userId) && incoming().roleCode == 'sales_entry' && incoming().isActive == true)
+        );
+      allow update: if isVerified() && isValidId(userId)
+        && isValidUserPublic(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'code', 'roleCode', 'companyId', 'branchId', 'centerId', 'isActive', 'updatedAt']))
+          || (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']))
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+
+      match /private/{docId} {
+        allow get: if isVerified() && isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+        allow list: if isVerified() && resource.data.uid == request.auth.uid;
+        allow create: if isVerified() && isValidId(userId) && isValidId(docId)
+          && (isOwner(userId) || isAdmin())
+          && isValidUserPrivate(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerified() && isValidId(userId) && isValidId(docId)
+          && (isOwner(userId) || isAdmin())
+          && isValidUserPrivate(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'phone', 'lastLoginAt', 'updatedAt']);
+        allow delete: if isAdmin() && isValidId(userId) && isValidId(docId);
+      }
+    }
+
+    match /companies/{companyId} {
+      allow get: if isVerified() && isValidId(companyId) && (resource == null || isAdmin() || existing().ownerId == request.auth.uid);
+      allow list: if isVerified() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerified() && isValidId(companyId)
+        && isValidCompany(incoming(), companyId)
+        && (isAdmin() || incoming().ownerId == request.auth.uid)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(companyId)
+        && isValidCompany(incoming(), companyId)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (existing().ownerId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'code', 'baseCurrencyCode', 'operatingMode', 'isActive', 'updatedAt']))
+        );
+      allow delete: if isAdmin() && isValidId(companyId);
+
+      match /branches/{recordId} {
+        allow get: if isVerified() && isValidId(companyId) && isValidId(recordId) && canReadCompanyDoc(companyId);
+        allow list: if isVerified() && resource.data.ownerId == request.auth.uid;
+        allow create: if canCreateCompanyRecord(companyId, recordId, 'branch');
+        allow update: if canUpdateCompanyRecord(companyId, recordId, 'branch', false);
+        allow delete: if canDeleteCompanyRecord(companyId, recordId);
+      }
+
+      match /marketingCenters/{recordId} {
+        allow get: if isVerified() && isValidId(companyId) && isValidId(recordId) && canReadCompanyDoc(companyId);
+        allow list: if isVerified() && resource.data.ownerId == request.auth.uid;
+        allow create: if canCreateCompanyRecord(companyId, recordId, 'marketingCenter');
+        allow update: if canUpdateCompanyRecord(companyId, recordId, 'marketingCenter', false);
+        allow delete: if canDeleteCompanyRecord(companyId, recordId);
+      }
+
+      match /fiscalYears/{recordId} {
+        allow get: if isVerified() && isValidId(companyId) && isValidId(recordId) && canReadCompanyDoc(companyId);
+        allow list: if isVerified() && resource.data.ownerId == request.auth.uid;
+        allow create: if canCreateCompanyRecord(companyId, recordId, 'fiscalYear');
+        allow update: if canUpdateCompanyRecord(companyId, recordId, 'fiscalYear', true);
+        allow delete: if canDeleteCompanyRecord(companyId, recordId);
+      }
+
+      match /accountingPeriods/{recordId} {
+        allow get: if isVerified() && isValidId(companyId) && isValidId(recordId) && canReadCompanyDoc(companyId);
+        allow list: if isVerified() && resource.data.ownerId == request.auth.uid;
+        allow create: if canCreateCompanyRecord(companyId, recordId, 'accountingPeriod');
+        allow update: if canUpdateCompanyRecord(companyId, recordId, 'accountingPeriod', false);
+        allow delete: if canDeleteCompanyRecord(companyId, recordId);
+      }
+
+      match /roles/{recordId} {
+        allow get: if isVerified() && isValidId(companyId) && isValidId(recordId) && canReadCompanyDoc(companyId);
+        allow list: if isVerified() && resource.data.ownerId == request.auth.uid;
+        allow create: if canCreateCompanyRecord(companyId, recordId, 'role');
+        allow update: if canUpdateCompanyRecord(companyId, recordId, 'role', false);
+        allow delete: if canDeleteCompanyRecord(companyId, recordId);
+      }
+
+      match /suppliers/{recordId} {
+        allow get: if isVerified() && isValidId(companyId) && isValidId(recordId) && canReadCompanyDoc(companyId);
+        allow list: if isVerified() && resource.data.ownerId == request.auth.uid;
+        allow create: if canCreateCompanyRecord(companyId, recordId, 'supplier');
+        allow update: if canUpdateCompanyRecord(companyId, recordId, 'supplier', false);
+        allow delete: if canDeleteCompanyRecord(companyId, recordId);
+      }
+
+      match /customers/{recordId} {
+        allow get: if isVerified() && isValidId(companyId) && isValidId(recordId) && canReadCompanyDoc(companyId);
+        allow list: if isVerified() && resource.data.ownerId == request.auth.uid;
+        allow create: if canCreateCompanyRecord(companyId, recordId, 'customer');
+        allow update: if canUpdateCompanyRecord(companyId, recordId, 'customer', false);
+        allow delete: if canDeleteCompanyRecord(companyId, recordId);
+      }
+
+      match /brokers/{recordId} {
+        allow get: if isVerified() && isValidId(companyId) && isValidId(recordId) && canReadCompanyDoc(companyId);
+        allow list: if isVerified() && resource.data.ownerId == request.auth.uid;
+        allow create: if canCreateCompanyRecord(companyId, recordId, 'broker');
+        allow update: if canUpdateCompanyRecord(companyId, recordId, 'broker', false);
+        allow delete: if canDeleteCompanyRecord(companyId, recordId);
+      }
+
+      match /supplierGroups/{recordId} {
+        allow get: if isVerified() && isValidId(companyId) && isValidId(recordId) && canReadCompanyDoc(companyId);
+        allow list: if isVerified() && resource.data.ownerId == request.auth.uid;
+        allow create: if canCreateCompanyRecord(companyId, recordId, 'supplierGroup');
+        allow update: if canUpdateCompanyRecord(companyId, recordId, 'supplierGroup', false);
+        allow delete: if canDeleteCompanyRecord(companyId, recordId);
+      }
+
+      match /customerGroups/{recordId} {
+        allow get: if isVerified() && isValidId(companyId) && isValidId(recordId) && canReadCompanyDoc(companyId);
+        allow list: if isVerified() && resource.data.ownerId == request.auth.uid;
+        allow create: if canCreateCompanyRecord(companyId, recordId, 'customerGroup');
+        allow update: if canUpdateCompanyRecord(companyId, recordId, 'customerGroup', false);
+        allow delete: if canDeleteCompanyRecord(companyId, recordId);
+      }
+
+      match /accountGroups/{recordId} {
+        allow get: if isVerified() && isValidId(companyId) && isValidId(recordId) && canReadCompanyDoc(companyId);
+        allow list: if isVerified() && resource.data.ownerId == request.auth.uid;
+        allow create: if canCreateCompanyRecord(companyId, recordId, 'accountGroup');
+        allow update: if canUpdateCompanyRecord(companyId, recordId, 'accountGroup', false);
+        allow delete: if canDeleteCompanyRecord(companyId, recordId);
+      }
+
+      match /produceItems/{recordId} {
+        allow get: if isVerified() && isValidId(companyId) && isValidId(recordId) && canReadCompanyDoc(companyId);
+        allow list: if isVerified() && resource.data.ownerId == request.auth.uid;
+        allow create: if canCreateCompanyRecord(companyId, recordId, 'produceItem');
+        allow update: if canUpdateCompanyRecord(companyId, recordId, 'produceItem', false);
+        allow delete: if canDeleteCompanyRecord(companyId, recordId);
+      }
+
+      match /measureUnits/{recordId} {
+        allow get: if isVerified() && isValidId(companyId) && isValidId(recordId) && canReadCompanyDoc(companyId);
+        allow list: if isVerified() && resource.data.ownerId == request.auth.uid;
+        allow create: if canCreateCompanyRecord(companyId, recordId, 'measureUnit');
+        allow update: if canUpdateCompanyRecord(companyId, recordId, 'measureUnit', false);
+        allow delete: if canDeleteCompanyRecord(companyId, recordId);
+      }
+
+      match /currencies/{recordId} {
+        allow get: if isVerified() && isValidId(companyId) && isValidId(recordId) && canReadCompanyDoc(companyId);
+        allow list: if isVerified() && resource.data.ownerId == request.auth.uid;
+        allow create: if canCreateCompanyRecord(companyId, recordId, 'currency');
+        allow update: if canUpdateCompanyRecord(companyId, recordId, 'currency', false);
+        allow delete: if canDeleteCompanyRecord(companyId, recordId);
+      }
+
+      match /exchangeRateHistory/{recordId} {
+        allow get: if isVerified() && isValidId(companyId) && isValidId(recordId) && canReadCompanyDoc(companyId);
+        allow list: if isVerified() && resource.data.ownerId == request.auth.uid;
+        allow create: if canCreateCompanyRecord(companyId, recordId, 'exchangeRateHistory');
+        allow update, delete: if false;
+      }
+
+      match /chartAccounts/{recordId} {
+        allow get: if isVerified() && isValidId(companyId) && isValidId(recordId) && canReadCompanyDoc(companyId);
+        allow list: if isVerified() && resource.data.ownerId == request.auth.uid;
+        allow create: if canCreateCompanyRecord(companyId, recordId, 'chartAccount');
+        allow update: if canUpdateCompanyRecord(companyId, recordId, 'chartAccount', false);
+        allow delete: if canDeleteCompanyRecord(companyId, recordId);
+      }
+
+      match /cashboxes/{recordId} {
+        allow get: if isVerified() && isValidId(companyId) && isValidId(recordId) && canReadCompanyDoc(companyId);
+        allow list: if isVerified() && resource.data.ownerId == request.auth.uid;
+        allow create: if canCreateCompanyRecord(companyId, recordId, 'cashbox');
+        allow update: if canUpdateCompanyRecord(companyId, recordId, 'cashbox', false);
+        allow delete: if canDeleteCompanyRecord(companyId, recordId);
+      }
+
+      match /cashboxSessions/{recordId} {
+        allow get: if isVerified() && isValidId(companyId) && isValidId(recordId) && canReadCompanyDoc(companyId);
+        allow list: if isVerified() && resource.data.ownerId == request.auth.uid;
+        allow create: if canCreateCompanyRecord(companyId, recordId, 'cashboxSession');
+        allow update: if canUpdateCompanyRecord(companyId, recordId, 'cashboxSession', true);
+        allow delete: if canDeleteCompanyRecord(companyId, recordId);
+      }
+
+      match /cashboxTransfers/{recordId} {
+        allow get: if isVerified() && isValidId(companyId) && isValidId(recordId) && canReadCompanyDoc(companyId);
+        allow list: if isVerified() && resource.data.ownerId == request.auth.uid;
+        allow create: if canCreateCompanyRecord(companyId, recordId, 'cashboxTransfer');
+        allow update: if canUpdateCompanyRecord(companyId, recordId, 'cashboxTransfer', true);
+        allow delete: if canDeleteCompanyRecord(companyId, recordId);
+      }
+
+      match /invoices/{recordId} {
+        allow get: if isVerified() && isValidId(companyId) && isValidId(recordId) && canReadCompanyDoc(companyId);
+        allow list: if isVerified() && resource.data.ownerId == request.auth.uid;
+        allow create: if canCreateCompanyRecord(companyId, recordId, 'invoice');
+        allow update: if canUpdateCompanyRecord(companyId, recordId, 'invoice', true);
+        allow delete: if canDeleteCompanyRecord(companyId, recordId);
+      }
+
+      match /settlements/{recordId} {
+        allow get: if isVerified() && isValidId(companyId) && isValidId(recordId) && canReadCompanyDoc(companyId);
+        allow list: if isVerified() && resource.data.ownerId == request.auth.uid;
+        allow create: if canCreateCompanyRecord(companyId, recordId, 'settlement');
+        allow update: if canUpdateCompanyRecord(companyId, recordId, 'settlement', true);
+        allow delete: if canDeleteCompanyRecord(companyId, recordId);
+      }
+
+      match /vouchers/{recordId} {
+        allow get: if isVerified() && isValidId(companyId) && isValidId(recordId) && canReadCompanyDoc(companyId);
+        allow list: if isVerified() && resource.data.ownerId == request.auth.uid;
+        allow create: if canCreateCompanyRecord(companyId, recordId, 'voucher');
+        allow update: if canUpdateCompanyRecord(companyId, recordId, 'voucher', true);
+        allow delete: if canDeleteCompanyRecord(companyId, recordId);
+      }
+
+      match /journalEntries/{recordId} {
+        allow get: if isVerified() && isValidId(companyId) && isValidId(recordId) && canReadCompanyDoc(companyId);
+        allow list: if isVerified() && resource.data.ownerId == request.auth.uid;
+        allow create: if canCreateCompanyRecord(companyId, recordId, 'journalEntry');
+        allow update: if canUpdateCompanyRecord(companyId, recordId, 'journalEntry', true);
+        allow delete: if canDeleteCompanyRecord(companyId, recordId);
+      }
+
+      match /postingTemplates/{recordId} {
+        allow get: if isVerified() && isValidId(companyId) && isValidId(recordId) && canReadCompanyDoc(companyId);
+        allow list: if isVerified() && resource.data.ownerId == request.auth.uid;
+        allow create: if canCreateCompanyRecord(companyId, recordId, 'postingTemplate');
+        allow update: if canUpdateCompanyRecord(companyId, recordId, 'postingTemplate', false);
+        allow delete: if canDeleteCompanyRecord(companyId, recordId);
+      }
+
+      match /sourceReferences/{recordId} {
+        allow get: if isVerified() && isValidId(companyId) && isValidId(recordId) && canReadCompanyDoc(companyId);
+        allow list: if isVerified() && resource.data.ownerId == request.auth.uid;
+        allow create: if canCreateCompanyRecord(companyId, recordId, 'sourceReference');
+        allow update: if canUpdateCompanyRecord(companyId, recordId, 'sourceReference', false);
+        allow delete: if canDeleteCompanyRecord(companyId, recordId);
+      }
+
+      match /settings/{recordId} {
+        allow get: if isVerified() && isValidId(companyId) && isValidId(recordId) && canReadCompanyDoc(companyId);
+        allow list: if isVerified() && resource.data.ownerId == request.auth.uid;
+        allow create: if canCreateCompanyRecord(companyId, recordId, 'settings');
+        allow update: if canUpdateCompanyRecord(companyId, recordId, 'settings', false);
+        allow delete: if canDeleteCompanyRecord(companyId, recordId);
+      }
+
+      match /backups/{recordId} {
+        allow get: if isVerified() && isValidId(companyId) && isValidId(recordId) && canReadCompanyDoc(companyId);
+        allow list: if isVerified() && resource.data.ownerId == request.auth.uid;
+        allow create: if canCreateCompanyRecord(companyId, recordId, 'backup');
+        allow update: if canUpdateCompanyRecord(companyId, recordId, 'backup', false);
+        allow delete: if canDeleteCompanyRecord(companyId, recordId);
+      }
+
+      match /recordVersions/{recordId} {
+        allow get: if isVerified() && isValidId(companyId) && isValidId(recordId) && canReadCompanyDoc(companyId);
+        allow list: if isVerified() && resource.data.ownerId == request.auth.uid;
+        allow create: if canCreateCompanyRecord(companyId, recordId, 'recordVersion');
+        allow update, delete: if false;
+      }
+
+      match /recycleBin/{recordId} {
+        allow get: if isVerified() && isValidId(companyId) && isValidId(recordId) && canReadCompanyDoc(companyId);
+        allow list: if isVerified() && resource.data.ownerId == request.auth.uid;
+        allow create: if canCreateCompanyRecord(companyId, recordId, 'recycleBinItem');
+        allow update: if canUpdateCompanyRecord(companyId, recordId, 'recycleBinItem', false);
+        allow delete: if canDeleteCompanyRecord(companyId, recordId);
+      }
+
+      match /auditLogs/{recordId} {
+        allow get: if isVerified() && isValidId(companyId) && isValidId(recordId) && canReadCompanyDoc(companyId);
+        allow list: if isVerified() && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isValidId(companyId)
+          && isValidId(recordId)
+          && isValidAuditLog(incoming(), companyId, recordId)
+          && incoming().createdAt == request.time
+          && (isAdmin() || (incoming().ownerId == request.auth.uid && isCompanyOwner(companyId)));
+        allow update, delete: if false;
+      }
+    }
+  }
+}

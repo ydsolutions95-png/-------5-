@@ -1,0 +1,2 @@
+# Automatically generated Prisma migration lock
+provider = "postgresql"

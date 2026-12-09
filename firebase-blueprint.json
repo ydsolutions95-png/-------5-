@@ -1,0 +1,243 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Bootstrapped or promoted system administrator marker.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "role": { "type": "string", "enum": ["super_admin", "admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    },
+    "UserPublicProfile": {
+      "title": "UserPublicProfile",
+      "description": "Non-PII public/operational profile for ERP users with RBAC role assignment.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "code": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "roleCode": { "type": "string", "enum": ["super_admin", "agency_manager", "senior_accountant", "cashier", "sales_entry", "auditor"] },
+        "companyId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "branchId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "centerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "roleCode", "isActive", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII storage for ERP user email, phone, and session metadata.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "lastLoginAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "createdAt", "updatedAt"]
+    },
+    "Company": {
+      "title": "Company",
+      "description": "Root agency/company tenant record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "code": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "baseCurrencyCode": { "type": "string", "minLength": 2, "maxLength": 8 },
+        "operatingMode": { "type": "string", "enum": ["consignment_only", "hybrid_inventory"] },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "code", "name", "baseCurrencyCode", "isActive", "createdAt", "updatedAt"]
+    },
+    "ErpWorkspaceRecord": {
+      "title": "ErpWorkspaceRecord",
+      "description": "Typed domain document stored inside a company scope (branches, centers, fiscal years, periods, parties, items, units, currencies, COA, cashboxes, sessions, transfers, invoices, settlements, vouchers, journal entries, templates, settings, backups, audit logs, versions, recycle bin).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "companyId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "entityType": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "status": { "type": "string", "maxLength": 48 },
+        "payload": { "type": "object" },
+        "isDeleted": { "type": "boolean" },
+        "version": { "type": "integer" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "companyId", "entityType", "payload", "isDeleted", "version", "createdBy", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "AuditLogEntry": {
+      "title": "AuditLogEntry",
+      "description": "Immutable append-only audit trail entry per company.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "companyId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "action": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "entityType": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "entityId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "beforeJson": { "type": "object" },
+        "afterJson": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "companyId", "actorUid", "actorName", "action", "entityType", "entityId", "summary", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Trusted administrator directory."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPublicProfile" },
+      "description": "Non-PII operational user profile and RBAC role assignment."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Owner/admin isolated PII record."
+    },
+    "/companies/{companyId}": {
+      "schema": { "$ref": "#/entities/Company" },
+      "description": "Agency company tenant root."
+    },
+    "/companies/{companyId}/branches/{recordId}": {
+      "schema": { "$ref": "#/entities/ErpWorkspaceRecord" },
+      "description": "Company branches."
+    },
+    "/companies/{companyId}/marketingCenters/{recordId}": {
+      "schema": { "$ref": "#/entities/ErpWorkspaceRecord" },
+      "description": "Marketing/auction centers."
+    },
+    "/companies/{companyId}/fiscalYears/{recordId}": {
+      "schema": { "$ref": "#/entities/ErpWorkspaceRecord" },
+      "description": "Fiscal years."
+    },
+    "/companies/{companyId}/accountingPeriods/{recordId}": {
+      "schema": { "$ref": "#/entities/ErpWorkspaceRecord" },
+      "description": "Monthly accounting periods and lock status."
+    },
+    "/companies/{companyId}/roles/{recordId}": {
+      "schema": { "$ref": "#/entities/ErpWorkspaceRecord" },
+      "description": "RBAC role definitions and permission matrix."
+    },
+    "/companies/{companyId}/suppliers/{recordId}": {
+      "schema": { "$ref": "#/entities/ErpWorkspaceRecord" },
+      "description": "Farmer suppliers."
+    },
+    "/companies/{companyId}/customers/{recordId}": {
+      "schema": { "$ref": "#/entities/ErpWorkspaceRecord" },
+      "description": "Credit customers."
+    },
+    "/companies/{companyId}/brokers/{recordId}": {
+      "schema": { "$ref": "#/entities/ErpWorkspaceRecord" },
+      "description": "Brokers and employees."
+    },
+    "/companies/{companyId}/supplierGroups/{recordId}": {
+      "schema": { "$ref": "#/entities/ErpWorkspaceRecord" },
+      "description": "Supplier groups."
+    },
+    "/companies/{companyId}/customerGroups/{recordId}": {
+      "schema": { "$ref": "#/entities/ErpWorkspaceRecord" },
+      "description": "Customer groups."
+    },
+    "/companies/{companyId}/accountGroups/{recordId}": {
+      "schema": { "$ref": "#/entities/ErpWorkspaceRecord" },
+      "description": "Account groups."
+    },
+    "/companies/{companyId}/produceItems/{recordId}": {
+      "schema": { "$ref": "#/entities/ErpWorkspaceRecord" },
+      "description": "Agricultural produce items."
+    },
+    "/companies/{companyId}/measureUnits/{recordId}": {
+      "schema": { "$ref": "#/entities/ErpWorkspaceRecord" },
+      "description": "Measurement units."
+    },
+    "/companies/{companyId}/currencies/{recordId}": {
+      "schema": { "$ref": "#/entities/ErpWorkspaceRecord" },
+      "description": "Active currencies and rates."
+    },
+    "/companies/{companyId}/exchangeRateHistory/{recordId}": {
+      "schema": { "$ref": "#/entities/ErpWorkspaceRecord" },
+      "description": "Historical FX rate log."
+    },
+    "/companies/{companyId}/chartAccounts/{recordId}": {
+      "schema": { "$ref": "#/entities/ErpWorkspaceRecord" },
+      "description": "Chart of accounts tree."
+    },
+    "/companies/{companyId}/cashboxes/{recordId}": {
+      "schema": { "$ref": "#/entities/ErpWorkspaceRecord" },
+      "description": "Cashboxes."
+    },
+    "/companies/{companyId}/cashboxSessions/{recordId}": {
+      "schema": { "$ref": "#/entities/ErpWorkspaceRecord" },
+      "description": "Cashbox opening/closing and cash count sessions."
+    },
+    "/companies/{companyId}/cashboxTransfers/{recordId}": {
+      "schema": { "$ref": "#/entities/ErpWorkspaceRecord" },
+      "description": "Inter-cashbox transfers."
+    },
+    "/companies/{companyId}/invoices/{recordId}": {
+      "schema": { "$ref": "#/entities/ErpWorkspaceRecord" },
+      "description": "Consignment and hybrid sales invoices."
+    },
+    "/companies/{companyId}/settlements/{recordId}": {
+      "schema": { "$ref": "#/entities/ErpWorkspaceRecord" },
+      "description": "Farmer payable settlements."
+    },
+    "/companies/{companyId}/vouchers/{recordId}": {
+      "schema": { "$ref": "#/entities/ErpWorkspaceRecord" },
+      "description": "Single and multi-line receipt/payment vouchers."
+    },
+    "/companies/{companyId}/journalEntries/{recordId}": {
+      "schema": { "$ref": "#/entities/ErpWorkspaceRecord" },
+      "description": "Automated and manual double-entry journal entries."
+    },
+    "/companies/{companyId}/postingTemplates/{recordId}": {
+      "schema": { "$ref": "#/entities/ErpWorkspaceRecord" },
+      "description": "Automated posting account mapping templates."
+    },
+    "/companies/{companyId}/sourceReferences/{recordId}": {
+      "schema": { "$ref": "#/entities/ErpWorkspaceRecord" },
+      "description": "Idempotency / source reference locks preventing duplicate posting."
+    },
+    "/companies/{companyId}/settings/{recordId}": {
+      "schema": { "$ref": "#/entities/ErpWorkspaceRecord" },
+      "description": "System policy and configuration records."
+    },
+    "/companies/{companyId}/backups/{recordId}": {
+      "schema": { "$ref": "#/entities/ErpWorkspaceRecord" },
+      "description": "Backup snapshots metadata and verified payload."
+    },
+    "/companies/{companyId}/recordVersions/{recordId}": {
+      "schema": { "$ref": "#/entities/ErpWorkspaceRecord" },
+      "description": "Document version history snapshots."
+    },
+    "/companies/{companyId}/recycleBin/{recordId}": {
+      "schema": { "$ref": "#/entities/ErpWorkspaceRecord" },
+      "description": "Centralized soft-deleted items metadata."
+    },
+    "/companies/{companyId}/auditLogs/{recordId}": {
+      "schema": { "$ref": "#/entities/AuditLogEntry" },
+      "description": "Immutable append-only audit trail."
+    }
+  }
+}
